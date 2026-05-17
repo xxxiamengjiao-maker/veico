@@ -176,21 +176,86 @@ function App() {
       
       console.log('开始上传音频到后端...')
       
-      const response = await fetch('/api/process-audio', {
-        method: 'POST',
-        body: formData,
-      })
+      // 尝试调用后端 API
+      let useDemoMode = false
+      let response: Response | null = null
       
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}))
-        throw new Error(errorData.error || `服务器错误: ${response.status}`)
+      try {
+        response = await fetch('/api/process-audio', {
+          method: 'POST',
+          body: formData,
+        })
+        
+        if (!response.ok) {
+          useDemoMode = true
+        }
+      } catch (err) {
+        // 无法连接到后端，使用演示模式
+        console.log('无法连接到后端服务器，使用演示模式...')
+        useDemoMode = true
       }
       
-      console.log('后端处理成功，接收响应...')
+      let result: ProcessAudioResponse
       
-      // 解析 JSON 响应
-      const result: ProcessAudioResponse = await response.json()
-      console.log('完整处理结果:', result)
+      if (useDemoMode) {
+        // 演示模式：使用模拟数据
+        console.log('🎭 演示模式：显示模拟数据')
+        await new Promise(resolve => setTimeout(resolve, 1500)) // 模拟处理时间
+        
+        result = {
+          timestamp: new Date().toISOString(),
+          message: '演示模式（使用模拟数据）',
+          asr_result: {
+            text: '我现在在北京海淀区，我朋友在朝阳区，帮我找一个餐厅',
+            language: 'zh',
+            emotion: 'neutral',
+            duration: 9
+          },
+          address_extract: {
+            success: true,
+            message: '成功提取两个地址',
+            address_1: {
+              city: '北京市',
+              district: '海淀区',
+              detail: ''
+            },
+            address_2: {
+              city: '北京市',
+              district: '朝阳区',
+              detail: ''
+            }
+          },
+          meeting_point: {
+            success: true,
+            meeting_point: {
+              name: '紫光园(新街口南大街店)',
+              address: '北京市西城区新街口南大街12号',
+              location: {
+                lng: 116.370418,
+                lat: 39.940668
+              },
+              distance_1: 6500,
+              distance_2: 5200,
+              total_distance: 11700
+            },
+            message: '成功找到相遇地点（演示数据）'
+          },
+          status: {
+            asr: 'success',
+            address_extract: 'success',
+            meeting_point: 'success'
+          }
+        }
+        
+        // 显示演示模式提示
+        setErrorMessage('🎭 演示模式：显示模拟数据（实际功能需要后端服务支持）')
+        setTimeout(() => setErrorMessage(''), 5000)
+      } else {
+        // 正常模式：解析后端响应
+        console.log('后端处理成功，接收响应...')
+        result = await response!.json()
+        console.log('完整处理结果:', result)
+      }
       
       // 保存识别结果
       if (result.asr_result) {
